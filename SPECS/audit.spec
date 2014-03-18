@@ -5,16 +5,28 @@
 
 Summary: User space tools for 2.6 kernel auditing
 Name: audit
-Version: 2.3.2
-Release: 3%{?dist}
+Version: 2.3.3
+Release: 4%{?dist}
 License: GPLv2+
 Group: System Environment/Daemons
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
-# Fixed upstream
-Patch1: ausearch.patch
-# Upstream commit 881
-Patch2: mac_config_change.patch
+# CRYPTO_KEY_USER fp field interpretation collision
+Patch1: audit-2.3.5-fp.patch
+# Add --debug option to ausearch
+Patch2: audit-2.3.5-debug.patch
+# Correct parsing of AUDIT_LOGIN events due to kernel changes
+Patch3: audit-2.3.3-login.patch
+# When shifting logs, ignore num_logs (#950158)
+Patch4: audit-2.3.5-rotate.patch
+# Interpret syscall in AUDIT_SECCOMP events
+Patch5: audit-2.3.5-seccomp.patch
+# Fix retry logic when temporary network failure during remote logging #1028635
+Patch6: audit-2.3.3-remote.patch
+# Default to using augenrules to create audit.rules
+Patch7: audit-2.3.3-augenrules.patch
+# Adjust beginning user id's to 1000
+Patch8: audit-2.3.3-uid-1000.patch
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires: swig python-devel
 BuildRequires: tcp_wrappers-devel krb5-devel libcap-ng-devel
@@ -92,8 +104,22 @@ behavior.
 
 %prep
 %setup -q
+# CRYPTO_KEY_USER
 %patch1 -p1
-%patch2 -p0
+# --debug
+%patch2 -p1
+# AUDIT_LOGIN
+%patch3 -p1
+# ignore num_logs
+%patch4 -p1
+# AUDIT_SECCOMP
+%patch5 -p1
+# Remote logging
+%patch6 -p1
+# augenrules
+%patch7 -p1
+# uid 1000
+%patch8 -p1
 
 %build
 %configure --sbindir=/sbin --libdir=/%{_lib} --with-python=yes --with-libwrap --enable-gssapi-krb5=yes --with-libcap-ng=yes --with-armeb --with-aarch64 \
@@ -166,7 +192,6 @@ fi
 
 %preun
 %if %{WITH_SYSTEMD}
-/sbin/service auditd stop > /dev/null 2>&1
 %systemd_preun auditd.service
 %else
 if [ $1 -eq 0 ]; then
@@ -277,6 +302,20 @@ fi
 %attr(644,root,root) %{_mandir}/man8/audisp-remote.8.gz
 
 %changelog
+* Tue Mar 17 2014 Steve Grubb <sgrubb@redhat.com> 2.3.3-4
+resolves: #1077249 - Audit update, various issues
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 2.3.3-3
+- Mass rebuild 2014-01-24
+
+* Mon Jan 20 2014 Steve Grubb <sgrubb@redhat.com> 2.3.3-2
+- New upstream bugfix/enhancement release
+resolves: #1053804 - ausearch issues found by ausearch-test
+resolves: #1030409 - ausearch help typo for "-x" option
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 2.3.2-4
+- Mass rebuild 2013-12-27
+
 * Thu Oct 03 2013 Steve Grubb <sgrubb@redhat.com> 2.3.2-3
 resolves: #828495 - semanage port should generate an audit event
 
