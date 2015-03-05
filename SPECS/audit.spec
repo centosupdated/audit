@@ -5,28 +5,20 @@
 
 Summary: User space tools for 2.6 kernel auditing
 Name: audit
-Version: 2.3.3
-Release: 4%{?dist}
+Version: 2.4.1
+Release: 5%{?dist}
 License: GPLv2+
 Group: System Environment/Daemons
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
-# CRYPTO_KEY_USER fp field interpretation collision
-Patch1: audit-2.3.5-fp.patch
-# Add --debug option to ausearch
-Patch2: audit-2.3.5-debug.patch
-# Correct parsing of AUDIT_LOGIN events due to kernel changes
-Patch3: audit-2.3.3-login.patch
-# When shifting logs, ignore num_logs (#950158)
-Patch4: audit-2.3.5-rotate.patch
-# Interpret syscall in AUDIT_SECCOMP events
-Patch5: audit-2.3.5-seccomp.patch
-# Fix retry logic when temporary network failure during remote logging #1028635
-Patch6: audit-2.3.3-remote.patch
 # Default to using augenrules to create audit.rules
-Patch7: audit-2.3.3-augenrules.patch
+Patch1: audit-2.3.3-augenrules.patch
 # Adjust beginning user id's to 1000
-Patch8: audit-2.3.3-uid-1000.patch
+Patch2: audit-2.4.1-uid-1000.patch
+# Add 2 ipsec related events
+Patch3: audit-2.4.2-ipsec.patch
+# Fix detection of audit elf type when ppc64le is specified in a rule
+Patch4: audit-2.4.2-ppc-machine.patch
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires: swig python-devel
 BuildRequires: tcp_wrappers-devel krb5-devel libcap-ng-devel
@@ -59,7 +51,7 @@ applications to use the audit framework.
 Summary: Header files for libaudit
 License: LGPLv2+
 Group: Development/Libraries
-Requires: %{name}-libs = %{version}
+Requires: %{name}-libs = %{version}-%{release}
 Requires: kernel-headers >= 2.6.29
 
 %description libs-devel
@@ -104,25 +96,18 @@ behavior.
 
 %prep
 %setup -q
-# CRYPTO_KEY_USER
-%patch1 -p1
-# --debug
-%patch2 -p1
-# AUDIT_LOGIN
-%patch3 -p1
-# ignore num_logs
-%patch4 -p1
-# AUDIT_SECCOMP
-%patch5 -p1
-# Remote logging
-%patch6 -p1
 # augenrules
-%patch7 -p1
+%patch1 -p1
 # uid 1000
-%patch8 -p1
+%patch2 -p1
+# Add ipsec audit events
+%patch3 -p1
+# Fix ppc64le elf type translation
+%patch4 -p2
 
 %build
-%configure --sbindir=/sbin --libdir=/%{_lib} --with-python=yes --with-libwrap --enable-gssapi-krb5=yes --with-libcap-ng=yes --with-armeb --with-aarch64 \
+%configure --sbindir=/sbin --libdir=/%{_lib} --with-python=yes --with-libwrap --enable-gssapi-krb5=yes --with-libcap-ng=yes --with-arm --with-aarch64 \
+--without-golang \
 %if %{WITH_SYSTEMD}
 	--enable-systemd
 %endif
@@ -165,11 +150,14 @@ rm -f $RPM_BUILD_ROOT/%{_libdir}/python?.?/site-packages/_auparse.la
 rm -f $RPM_BUILD_ROOT/%{_libdir}/python?.?/site-packages/auparse.a
 rm -f $RPM_BUILD_ROOT/%{_libdir}/python?.?/site-packages/auparse.la
 
+# Move the pkgconfig file
+mv $RPM_BUILD_ROOT/%{_lib}/pkgconfig $RPM_BUILD_ROOT%{_libdir}
+
 # On platforms with 32 & 64 bit libs, we need to coordinate the timestamp
 touch -r ./audit.spec $RPM_BUILD_ROOT/etc/libaudit.conf
 touch -r ./audit.spec $RPM_BUILD_ROOT/usr/share/man/man5/libaudit.conf.5.gz
 
-%ifnarch ppc ppc64
+%ifnarch aarch64 ppc %{power64} s390 s390x %{ix86}
 %check
 make check
 %endif
@@ -209,8 +197,8 @@ fi
 
 %files libs
 %defattr(-,root,root,-)
-%attr(755,root,root) /%{_lib}/libaudit.so.1*
-%attr(755,root,root) /%{_lib}/libauparse.*
+/%{_lib}/libaudit.so.1*
+/%{_lib}/libauparse.*
 %config(noreplace) %attr(640,root,root) /etc/libaudit.conf
 %{_mandir}/man5/libaudit.conf.5.gz
 
@@ -222,6 +210,7 @@ fi
 %{_includedir}/libaudit.h
 %{_includedir}/auparse.h
 %{_includedir}/auparse-defs.h
+%{_libdir}/pkgconfig/audit.pc
 %{_mandir}/man3/*
 
 %files libs-static
@@ -302,7 +291,32 @@ fi
 %attr(644,root,root) %{_mandir}/man8/audisp-remote.8.gz
 
 %changelog
-* Tue Mar 17 2014 Steve Grubb <sgrubb@redhat.com> 2.3.3-4
+* Wed Jan 14 2015 Steve Grubb <sgrubb@redhat.com> 2.4.1-5
+resolves: #1180675 - rules with "-F arch=ppc64le" fail to load
+
+* Tue Jan 13 2015 Steve Grubb <sgrubb@redhat.com> 2.4.1-4
+- Remove golang bindings added under the following bz
+resolves: #1115196 - Add golang bindings for libaudit
+
+* Wed Dec 17 2014 Steve Grubb <sgrubb@redhat.com> 2.4.1-2
+resolves: #1173160 - Audit package needs update for new VPN crypto events
+
+* Tue Oct 28 2014 Steve Grubb <sgrubb@redhat.com> 2.4.1-1
+resolves: #963353 - aarch64 userspace auditing needs to be written
+resolves: #1150202 - perf trace sleep 1 does not list any syscall information
+resolves: #1142989 - Update audit package to 2.4.1
+resolves: #1155221 - adjust fstatat naming to match kernel uapi
+
+* Thu Sep 18 2014 Steve Grubb <sgrubb@redhat.com> 2.4-1
+resolves: #1115196 - Add golang bindings for libaudit
+resolves: #1105150 - audispd config file parser fails on long input
+resolves: #1104973 - auparse truncating selinux context after first category
+resolves: #1088593 - auditctl man page examples use deprecated syscalls
+resolves: #1087849 - support for setting loginuid immutable
+resolves: #1073063 - AUDIT_SECCOMP events syscall field is not interpretted
+resolves: #975796  - confusing aulast records for bad logins
+
+* Tue Mar 18 2014 Steve Grubb <sgrubb@redhat.com> 2.3.3-4
 resolves: #1077249 - Audit update, various issues
 
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 2.3.3-3
