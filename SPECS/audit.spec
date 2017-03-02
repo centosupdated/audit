@@ -3,7 +3,7 @@
 Summary: User space tools for 2.6 kernel auditing
 Name: audit
 Version: 2.6.5
-Release: 3%{?dist}
+Release: 3%{?dist}.1
 License: GPLv2+
 Group: System Environment/Daemons
 URL: http://people.redhat.com/sgrubb/audit/
@@ -16,6 +16,10 @@ Patch2: audit-2.6.5-autrace.patch
 Patch3: audit-2.6.7-augenrules.patch
 Patch4: audit-2.6.7-log-perms.patch
 Patch5: audit-2.6.7-syslog.patch
+# bz 1415726 - Setting log_format to NOLOG make auditd core dump
+Patch6: audit-2.6.7-segfault-fix.patch
+# bz 1415724 - write_logs option is not correctly handled
+Patch7: audit-2.7-write-log.patch
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires: openldap-devel
 BuildRequires: swig
@@ -95,6 +99,8 @@ behavior.
 %patch3 -p1
 %patch4 -p1
 %patch5 -p1
+%patch6 -p2
+%patch7 -p1
 
 %build
 %configure --sbindir=/sbin --libdir=/%{_lib} --with-python=yes --with-libwrap --enable-gssapi-krb5=yes --with-libcap-ng=yes --with-arm --with-aarch64 \
@@ -268,6 +274,10 @@ fi
 %attr(644,root,root) %{_mandir}/man8/audisp-remote.8.gz
 
 %changelog
+* Fri Jan 20 2017 Steve Grubb <sgrubb@redhat.com> 2.6.5-3.1
+resolves: #1415724 - write_logs option is not correctly handled
+resolves: #1415726 - Setting log_format to NOLOG make auditd core dump
+
 * Wed Aug 10 2016 Steve Grubb <sgrubb@redhat.com> 2.6.5-3
 resolves: #1296204 - Rebase audit package
 
