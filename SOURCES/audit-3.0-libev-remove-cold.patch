@@ -1,0 +1,12 @@
+diff -urp audit-3.0.orig/src/libev/ev.c audit-3.0/src/libev/ev.c
+--- audit-3.0.orig/src/libev/ev.c	2019-01-03 12:25:16.000000000 -0500
++++ audit-3.0/src/libev/ev.c	2019-01-09 10:58:20.437560972 -0500
+@@ -901,7 +901,7 @@ typedef int ecb_bool;
+ #if ECB_GCC_VERSION(4,3)
+   #define ecb_artificial ecb_attribute ((__artificial__))
+   #define ecb_hot        ecb_attribute ((__hot__))
+-  #define ecb_cold       ecb_attribute ((__cold__))
++  #define ecb_cold
+ #else
+   #define ecb_artificial
+   #define ecb_hot
