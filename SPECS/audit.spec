@@ -3,31 +3,15 @@
 Summary: User space tools for 2.6 kernel auditing
 Name: audit
 Version: 3.0
-Release: 0.10.20180831git0047a6c%{?dist}
+Release: 0.13.20190507gitf58ec40%{?dist}
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
-Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}-alpha5.tar.gz
+Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}-alpha8.tar.gz
 Source1: https://www.gnu.org/licenses/lgpl-2.1.txt
-# Update documentation and rules
-Patch1: audit-3.0-docs.patch
-# 1628626 - lightly parse USER_AVC events
-Patch2: audit-3.0-user_avc.patch
-# Fix a buffer length calculation in ausearch
-Patch3: audit-3.0-ausearch-buffer-fix.patch
-# Remove CAP_AUDIT_READ from daemon permission checks
-Patch4: audit-3.0-cap_audit_read.patch
-# Port af_unix plugin to libev
-Patch5: audit-3.0-af_unix-plugin.patch
-# Make all network originating events VER2 dispatcher protocol
-Patch6: audit-3.0-network-orig-events.patch
-# Adjust state report for plugin queue
-Patch7: audit-3.0-queue-report.patch
-# 1643567 - auditd wasn't quite stopped when it was supposed to be
-Patch8: audit-3.0-auditd-stop.patch
-# In libev, cold functions cause annocheck failures. Remove them.
-Patch9: audit-3.0-libev-remove-cold.patch
-# Next BuildRequires is only needed for the patching - remove in the future
-BuildRequires: autoconf automake
+Source2: 30-ospp-v42.rules
+Patch1: audit-3.0-saddr_fam-doc.patch
+Patch2: audit-3.0-chkconfig.patch
+Patch3: audit-3.0-krb-remote-fixup.patch
 
 BuildRequires: gcc swig
 BuildRequires: openldap-devel
@@ -36,8 +20,8 @@ BuildRequires: kernel-headers >= 2.6.29
 Requires: %{name}-libs%{?_isa} = %{version}-%{release}
 BuildRequires: systemd
 Requires(post): systemd coreutils
-Requires(preun): systemd
-Requires(postun): systemd coreutils
+Requires(preun): systemd initscripts
+Requires(postun): systemd coreutils initscripts
 
 %description
 The audit package contains the user space utilities for
@@ -99,21 +83,14 @@ incoming audit events, as they happen, to a configured z/OS SMF (Service
 Management Facility) database, through an IBM Tivoli Directory Server
 (ITDS) set for Remote Audit service.
 
-%enable_gotoolset7
-
 %prep
 %setup -q
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
-%patch4 -p1
-%patch5 -p1
-%patch6 -p1
-%patch7 -p1
-%patch8 -p1
-%patch9 -p1
 cp %{SOURCE1} .
-autoreconf
+## overwrite 30-ospp-v42.rules
+cp -f %{SOURCE2} rules/
 
 %build
 %configure --sbindir=/sbin --libdir=/%{_lib} --with-python=no \
@@ -177,6 +154,9 @@ fi
 
 %preun
 %systemd_preun auditd.service
+if [ $1 -eq 0 ]; then
+	/sbin/service auditd stop > /dev/null 2>&1
+fi
 
 %postun
 if [ $1 -ge 1 ]; then
@@ -244,7 +224,7 @@ fi
 %attr(750,root,root) %{_libexecdir}/initscripts/legacy-actions/auditd/state
 %attr(750,root,root) %{_libexecdir}/initscripts/legacy-actions/auditd/stop
 %ghost %{_localstatedir}/run/auditd.state
-%attr(750,root,root) %dir %{_var}/log/audit
+%attr(-,root,-) %dir %{_var}/log/audit
 %attr(750,root,root) %dir /etc/audit
 %attr(750,root,root) %dir /etc/audit/rules.d
 %attr(750,root,root) %dir /etc/audit/plugins.d
@@ -273,6 +253,21 @@ fi
 %attr(750,root,root) /sbin/audispd-zos-remote
 
 %changelog
+* Thu Jul 25 2019 Steve Grubb <sgrubb@redhat.com> 3.0-0.13.20190607gitf58ec40
+resolves: rhbz#1695638 - Rebase audit package to pick up latest bugfixes
+
+* Sat Jul 13 2019 Steve Grubb <sgrubb@redhat.com> 3.0-0.12.20190607gitf58ec40
+resolves: rhbz#1695638 - Rebase audit package to pick up latest bugfixes
+
+* Mon Jun 10 2019 Steve Grubb <sgrubb@redhat.com> 3.0-0.11.20190607gitf58ec40
+resolves: rhbz#1643567 - service auditd stop exits prematurely
+resolves: rhbz#1693470 - libauparse memory leak
+resolves: rhbz#1694071 - ausearch doesn't record device/inode details checkpointing a single file
+resolves: rhbz#1695638 - Rebase audit package to pick up latest bugfixes
+resolves: rhbz#1705894 - aureport aborts when using a specific input
+resolves: rhbz#1706045 - RFE: Backport support for new audit record types
+resolves: rhbz#1715852 - RFE: provide a way to filter on network address family
+
 * Wed Jan 09 2019 Steve Grubb <sgrubb@redhat.com> 3.0-0.10.20180831git0047a6c
 resolves: rhbz#1655270] Message "audit: backlog limit exceeded" reported
 - Fix annobin failure
