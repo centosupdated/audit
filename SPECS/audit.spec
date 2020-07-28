@@ -3,13 +3,14 @@
 Summary: User space tools for kernel auditing
 Name: audit
 Version: 3.0
-Release: 0.16.20191104git1c2f876%{?dist}
+Release: 0.17.20191104git1c2f876%{?dist}
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}-alpha9.tar.gz
 Source1: https://www.gnu.org/licenses/lgpl-2.1.txt
 Patch1: audit-3.0-clang-warnings.patch
 Patch2: audit-3.0-user-event.patch
+Patch3: audit-3.0-bpf-record.patch
 
 BuildRequires: gcc swig
 BuildRequires: openldap-devel
@@ -86,6 +87,7 @@ Management Facility) database, through an IBM Tivoli Directory Server
 %setup -q
 %patch1 -p1
 %patch2 -p1
+%patch3 -p1
 cp %{SOURCE1} .
 
 %build
@@ -250,7 +252,10 @@ fi
 %attr(750,root,root) /sbin/audispd-zos-remote
 
 %changelog
-* Thu Nov 28 2019 Steve Grubb <sgrubb@redhat.com> 3.0-0.18.20191104git1c2f876
+* Wed Jan 08 2020 Steve Grubb <sgrubb@redhat.com> 3.0-0.17.20191104git1c2f876
+resolves: rhbz#1757986 - Rebase audit package on 8.2 for updates (bpf patch)
+
+* Thu Nov 28 2019 Steve Grubb <sgrubb@redhat.com> 3.0-0.16.20191104git1c2f876
 resolves: rhbz#1497279 - Add option to interpret fields in audit syslog plugin
 
 * Mon Nov 04 2019 Steve Grubb <sgrubb@redhat.com> 3.0-0.15.20191104git1c2f876
