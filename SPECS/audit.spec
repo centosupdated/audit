@@ -2,7 +2,7 @@
 Summary: User space tools for kernel auditing
 Name: audit
 Version: 3.0.5
-Release: 3%{?dist}
+Release: 5%{?dist}
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
@@ -11,6 +11,8 @@ Source1: https://www.gnu.org/licenses/lgpl-2.1.txt
 Patch1: 0001-Add-ausysrulevalidate.patch
 Patch2: 0002-audit-3.0.6-time.patch
 Patch3: 0003-Carry-functions-file-from-initscripts-in-audit.patch
+Patch4: 0004-When-interpreting-if-val-is-NULL-return-an-empty-str.patch
+Patch5: 0005-auparse-refact-nvlist-cleanup-cod.patch
 
 BuildRequires: make gcc swig
 BuildRequires: openldap-devel
@@ -94,6 +96,8 @@ cp %{SOURCE1} .
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
+%patch4 -p1
+%patch5 -p1
 
 # Remove the ids code, its not ready
 sed -i 's/ ids / /' audisp/plugins/Makefile.in
@@ -264,9 +268,17 @@ fi
 %attr(750,root,root) %{_sbindir}/audispd-zos-remote
 
 %changelog
-* Tue Aug 31 2021 Sergio Correia <scorreia@redhat.com> - 3.0.5-3
+* Wed Nov 03 2021 Sergio Correia <scorreia@redhat.com> - 3.0.5-5
+- auparse: refact nvlist cleanup code
+  Resolves: rhbz#2008965
+
+* Wed Nov 03 2021 Sergio Correia <scorreia@redhat.com> - 3.0.5-4
+- When interpreting, if val is NULL return an empty string
+  Resolves: rhbz#2004420
+
+* Wed Nov 03 2021 Sergio Correia <scorreia@redhat.com> - 3.0.5-3
 - Update dependency to initscripts-service instead of initscripts
-  Resolves: rhbz#1937354
+  Resolves: rhbz#2000933
 
 * Tue Aug 17 2021 Sergio Correia <scorreia@redhat.com> - 3.0.5-2
 - Fix timestamp parsing
