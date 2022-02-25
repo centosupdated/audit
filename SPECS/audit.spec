@@ -3,7 +3,7 @@
 Summary: User space tools for kernel auditing
 Name: audit
 Version: 3.0.7
-Release: 1%{?dist}
+Release: 2%{?dist}
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
@@ -169,7 +169,7 @@ fi
 %doc README ChangeLog init.d/auditd.cron
 %{!?_licensedir:%global license %%doc}
 %license COPYING
-%attr(750,root,root) %{_datadir}/%{name}
+%attr(755,root,root) %{_datadir}/%{name}
 %attr(644,root,root) %{_datadir}/%{name}/sample-rules/*
 %attr(644,root,root) %{_mandir}/man8/auditctl.8.gz
 %attr(644,root,root) %{_mandir}/man8/auditd.8.gz
@@ -235,6 +235,10 @@ fi
 %attr(750,root,root) %{_sbindir}/audispd-zos-remote
 
 %changelog
+* Tue Feb 22 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-2
+- Adjust sample-rules dir permissions
+  Resolves: rhbz#2054727 - /usr/share/audit/sample-rules is no longer readable by non-root users
+
 * Tue Jan 25 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-1
 - New upstream release - 3.0.7
   Related: rhbz#1939406
