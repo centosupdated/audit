@@ -1,18 +1,14 @@
 
 Summary: User space tools for kernel auditing
 Name: audit
-Version: 3.0.5
-Release: 5%{?dist}
+Version: 3.0.7
+Release: 100%{?dist}
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
 Source1: https://www.gnu.org/licenses/lgpl-2.1.txt
 
 Patch1: 0001-Add-ausysrulevalidate.patch
-Patch2: 0002-audit-3.0.6-time.patch
-Patch3: 0003-Carry-functions-file-from-initscripts-in-audit.patch
-Patch4: 0004-When-interpreting-if-val-is-NULL-return-an-empty-str.patch
-Patch5: 0005-auparse-refact-nvlist-cleanup-cod.patch
 
 BuildRequires: make gcc swig
 BuildRequires: openldap-devel
@@ -94,10 +90,6 @@ Management Facility) database, through an IBM Tivoli Directory Server
 %setup -q
 cp %{SOURCE1} .
 %patch1 -p1
-%patch2 -p1
-%patch3 -p1
-%patch4 -p1
-%patch5 -p1
 
 # Remove the ids code, its not ready
 sed -i 's/ ids / /' audisp/plugins/Makefile.in
@@ -120,10 +112,6 @@ mkdir -p --mode=0700 $RPM_BUILD_ROOT/%{_var}/log/audit
 mkdir -p $RPM_BUILD_ROOT/%{_var}/spool/audit
 mkdir -p $RPM_BUILD_ROOT/%{_datadir}
 make DESTDIR=$RPM_BUILD_ROOT install
-
-# Copy functions file.
-install -m750 %{_builddir}/%{name}-%{version}/init.d/functions \
-    $RPM_BUILD_ROOT/%{_datadir}/%{name}/functions
 
 # Validate sample rules shipped.
 for r in $RPM_BUILD_ROOT/%{_datadir}/%{name}/sample-rules/*.rules; do
@@ -199,6 +187,7 @@ fi
 %doc README ChangeLog init.d/auditd.cron
 %{!?_licensedir:%global license %%doc}
 %license COPYING
+%attr(750,root,root) %{_datadir}/%{name}
 %attr(644,root,root) %{_datadir}/%{name}/sample-rules/*
 %attr(644,root,root) %{_mandir}/man8/auditctl.8.gz
 %attr(644,root,root) %{_mandir}/man8/auditd.8.gz
@@ -233,7 +222,7 @@ fi
 %attr(750,root,root) %{_libexecdir}/initscripts/legacy-actions/auditd/rotate
 %attr(750,root,root) %{_libexecdir}/initscripts/legacy-actions/auditd/state
 %attr(750,root,root) %{_libexecdir}/initscripts/legacy-actions/auditd/stop
-%attr(750,root,root) %{_datadir}/%{name}/functions
+%attr(750,root,root) %{_libexecdir}/audit-functions
 %ghost %{_localstatedir}/run/auditd.state
 %attr(-,root,-) %dir %{_var}/log/audit
 %attr(750,root,root) %dir /etc/audit
@@ -268,6 +257,10 @@ fi
 %attr(750,root,root) %{_sbindir}/audispd-zos-remote
 
 %changelog
+* Tue Jan 25 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-100
+- New upstream release, 3.0.7
+  Resolves: rhbz#2019929 - capability=unknown-capability(39) in audit messages
+
 * Wed Nov 03 2021 Sergio Correia <scorreia@redhat.com> - 3.0.5-5
 - auparse: refact nvlist cleanup code
   Resolves: rhbz#2008965
