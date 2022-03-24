@@ -3,11 +3,13 @@
 Summary: User space tools for kernel auditing
 Name: audit
 Version: 3.0.7
-Release: 2%{?dist}
+Release: 3%{?dist}
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
 Source1: https://www.gnu.org/licenses/lgpl-2.1.txt
+
+Patch1: audit-3.0.8-auparse-path-norm.patch
 
 BuildRequires: gcc swig make
 BuildRequires: openldap-devel
@@ -83,6 +85,7 @@ Management Facility) database, through an IBM Tivoli Directory Server
 %prep
 %setup -q
 cp %{SOURCE1} .
+%patch1 -p1
 
 %build
 %configure --with-python=no \
@@ -235,6 +238,10 @@ fi
 %attr(750,root,root) %{_sbindir}/audispd-zos-remote
 
 %changelog
+* Mon Mar 14 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-3
+- Fix path normalization in auparse
+  Resolves: rhbz#2062612 - auparse missing information when used with --format-text
+
 * Tue Feb 22 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-2
 - Adjust sample-rules dir permissions
   Resolves: rhbz#2054727 - /usr/share/audit/sample-rules is no longer readable by non-root users
