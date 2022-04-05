@@ -2,19 +2,22 @@
 Summary: User space tools for kernel auditing
 Name: audit
 Version: 3.0.7
-Release: 100%{?dist}
+Release: 101%{?dist}.1
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
 Source1: https://www.gnu.org/licenses/lgpl-2.1.txt
 
 Patch1: 0001-Add-ausysrulevalidate.patch
+Patch2: audit-3.0.7-gcc-flags.patch
+Patch3: audit-3.0.8-auparse-path-norm.patch
 
 BuildRequires: make gcc swig
 BuildRequires: openldap-devel
 BuildRequires: krb5-devel libcap-ng-devel
 BuildRequires: kernel-headers >= 2.6.29
 BuildRequires: systemd
+BuildRequires: autoconf automake libtool
 
 Requires: %{name}-libs%{?_isa} = %{version}-%{release}
 Requires(post): systemd coreutils
@@ -90,6 +93,9 @@ Management Facility) database, through an IBM Tivoli Directory Server
 %setup -q
 cp %{SOURCE1} .
 %patch1 -p1
+%patch2 -p1
+%patch3 -p1
+autoreconf -fv --install
 
 # Remove the ids code, its not ready
 sed -i 's/ ids / /' audisp/plugins/Makefile.in
@@ -187,7 +193,7 @@ fi
 %doc README ChangeLog init.d/auditd.cron
 %{!?_licensedir:%global license %%doc}
 %license COPYING
-%attr(750,root,root) %{_datadir}/%{name}
+%attr(755,root,root) %{_datadir}/%{name}
 %attr(644,root,root) %{_datadir}/%{name}/sample-rules/*
 %attr(644,root,root) %{_mandir}/man8/auditctl.8.gz
 %attr(644,root,root) %{_mandir}/man8/auditd.8.gz
@@ -257,6 +263,14 @@ fi
 %attr(750,root,root) %{_sbindir}/audispd-zos-remote
 
 %changelog
+* Tue Mar 08 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-101.1
+- Fix path normalization in auparse
+  Resolves: rhbz#2061731 - auparse missing information when used with --format-text (rhel-9.0)
+
+* Tue Feb 22 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-101
+- Adjust sample-rules dir permissions
+  Resolves: rhbz#2054432 - /usr/share/audit/sample-rules is no longer readable by non-root users
+
 * Tue Jan 25 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-100
 - New upstream release, 3.0.7
   Resolves: rhbz#2019929 - capability=unknown-capability(39) in audit messages
