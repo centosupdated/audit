@@ -2,7 +2,7 @@
 Summary: User space tools for kernel auditing
 Name: audit
 Version: 3.0.7
-Release: 101%{?dist}.2
+Release: 103%{?dist}
 License: GPLv2+
 URL: http://people.redhat.com/sgrubb/audit/
 Source0: http://people.redhat.com/sgrubb/audit/%{name}-%{version}.tar.gz
@@ -12,6 +12,8 @@ Patch1: 0001-Add-ausysrulevalidate.patch
 Patch2: audit-3.0.7-gcc-flags.patch
 Patch3: audit-3.0.8-auparse-path-norm.patch
 Patch4: audit-3.0.8-drop-protecthome.patch
+Patch5: audit-3.0.8-flex-array-workaround.patch
+Patch6: audit-3.0.8-undo-flex-array.patch
 
 BuildRequires: make gcc swig
 BuildRequires: openldap-devel
@@ -97,6 +99,10 @@ cp %{SOURCE1} .
 %patch2 -p1
 %patch3 -p1
 %patch4 -p1
+
+cp /usr/include/linux/audit.h lib/
+%patch5 -p1
+
 autoreconf -fv --install
 
 # Remove the ids code, its not ready
@@ -138,6 +144,13 @@ find $RPM_BUILD_ROOT/%{_libdir}/python%{python3_version}/site-packages -name '*.
 # On platforms with 32 & 64 bit libs, we need to coordinate the timestamp
 touch -r ./audit.spec $RPM_BUILD_ROOT/etc/libaudit.conf
 touch -r ./audit.spec $RPM_BUILD_ROOT/usr/share/man/man5/libaudit.conf.5.gz
+
+# undo the workaround
+cur=`pwd`
+cd $RPM_BUILD_ROOT
+patch -p1 < %{PATCH6}
+find . -name '*.orig' -delete
+cd $cur
 
 %check
 make check
@@ -265,13 +278,13 @@ fi
 %attr(750,root,root) %{_sbindir}/audispd-zos-remote
 
 %changelog
-* Thu Mar 31 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-101.2
+* Mon May 02 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-103
 - Drop ProtectHome from auditd.service as it interferes with rules
-  Resolves: rhbz#2070706 - Default systemd service config blocks audit watch rules in some directories (rhel 9.0)
+  Resolves: rhbz#2071725 - Default systemd service config blocks audit watch rules in some directories [rhel-9.1.0]
 
-* Tue Mar 08 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-101.1
+* Sun Mar 13 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-102
 - Fix path normalization in auparse
-  Resolves: rhbz#2061731 - auparse missing information when used with --format-text (rhel-9.0)
+  Resolves: rhbz#2062824 - auparse missing information when used with --format-text
 
 * Tue Feb 22 2022 Sergio Correia <scorreia@redhat.com> - 3.0.7-101
 - Adjust sample-rules dir permissions
